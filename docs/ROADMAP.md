@@ -46,6 +46,10 @@ These numbers come from the sample set in `Samples/`, which is not yet decided o
 
 ### 0. Skeleton and CI
 - A JUCE 8 project built with CMake and C++20, producing VST3 and Standalone (plus AU on macOS, LV2 on Linux).
+- Fixed from the first build, because hosts remember them:
+  - **Plugin identity:** manufacturer code and plugin code (proposed `Wzrd` / `Vdrm`, still to be confirmed). Changing them later breaks saved projects.
+  - **Output layout:** main stereo out + 6 stereo lane outputs, no audio input. The lane outputs stay silent until phase 5.
+- Parameter IDs and saved state carry a version number from the start.
 - CI as described above, running **pluginval**, a free tool that stress-tests plugins and catches host crashes.
 - *Why first:* setting up builds for multiple formats and platforms is where projects stall, so it's better to hit those problems while there's no code yet.
 
@@ -62,6 +66,8 @@ These numbers come from the sample set in `Samples/`, which is not yet decided o
 
 ### 3. Multiple mics
 - Each hit starts every mic's sample at once, sample-aligned, with a level and pan per mic.
+- Per mic also a **polarity flip** and a small **delay trim**, to handle comb filtering when mics are summed.
+- The recordings already contain each mic's level and arrival-time differences per instrument (measured: up to ~7 ms between mics). The stereo image comes from panning the mics apart, like a spaced pair. The mic files of a hit must therefore never be trimmed or aligned separately.
 - *Why after 2:* the number of mics should come from the manifest, not be hard-coded.
 
 ### 4. Mixer with 6 lanes
@@ -70,6 +76,8 @@ These numbers come from the sample set in `Samples/`, which is not yet decided o
 
 ### 5. Multiple outputs
 - JUCE bus layouts with stereo mixdown or one output per lane.
+- **Lane outputs are stereo:** each carries its instrument's panned mic mix, the same signal it contributes to the main mix.
+- Open: a per-mic output mode (one output per mic, like tracks from a real session) would need 7 more outputs. Decide before phase 0 fixes the layout, or accept adding outputs later.
 - *Why after the mixer:* the routing choice changes the mixer, for example pan being disabled when using separate outputs. Host support for multiple outputs also varies, especially AU in Logic, so test it in real hosts.
 
 ### 6. Sequencer

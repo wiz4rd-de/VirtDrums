@@ -10,6 +10,8 @@ How a MIDI note (from a keyboard, the host or the sequencer) becomes sound. Like
 | Volume within a velocity chunk | Small gain change inside each chunk, plus a per-layer gain trim in the manifest |
 | Voice pool | 64 voices in total, 4–6 per instrument |
 | Pitch range | ±12 semitones |
+| Lane outputs | Stereo: each lane carries its instrument's panned mic mix |
+| Per mic | Level, pan, polarity flip, delay trim |
 
 ## Data: the kit, loaded once and then read-only
 
@@ -37,14 +39,14 @@ Kit
 For each output sample:
 
 ```
-out[lane] += Σ over mics ( read(mic, pos) × micGain × micPan ) × velocityGain × envelope
+out[lane] += Σ over mics ( read(mic, pos − micDelay) × micPolarity × micGain × micPan ) × velocityGain × envelope
 pos += step
 ```
 
 - `step = (file rate / host rate) × pitch ratio`, with the pitch ratio limited to ±12 semitones. One resampling step covers both a different host sample rate and the pitch control. Pitching also changes the sample's length, which is natural for drums.
 - **Interpolation:** cubic (Hermite) rather than linear. Linear is cheaper but sounds dull and adds aliasing when pitched up.
 - **Decay:** an envelope that multiplies the voice's level. At 100% the sample plays untouched; lower values fade it out exponentially after a short hold.
-- All mics read from the same `pos`, so they stay sample-aligned. A voice ends when every mic's sample has run out, or when the envelope falls below about −90 dB.
+- All mics read from the same `pos`, so they stay sample-aligned. This matters: the recordings already hold each mic's level and arrival-time differences, which create the stereo image once the mics are panned apart. A mic's delay trim is applied as a fixed offset to its read position. A voice ends when every mic's sample has run out, or when the envelope falls below about −90 dB.
 - Each voice writes a stereo signal into its **lane's buffer**. The lanes then apply EQ and filter and go to the stereo mixdown or their own outputs.
 
 ## Timing
