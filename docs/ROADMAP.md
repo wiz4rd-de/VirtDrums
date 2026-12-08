@@ -19,7 +19,7 @@ These numbers come from the sample set in `Samples/`, which is not yet decided o
 - *Why first:* setting up builds for multiple formats and platforms is where projects stall, so it's better to hit those problems while there's no code yet.
 
 ### 1. One instrument, one mic, MIDI in, sound out
-- Our own small voice engine: load the WAVs, take a note, play it back.
+- Our own small voice engine: load the WAVs, take a note, play it back. Details: [VOICE_ENGINE.md](VOICE_ENGINE.md).
 - The velocity-chunk mapping and the no-repeat round-robin are plain logic, so they can get unit tests.
 - *Why not `juce::Synthesiser`/`SamplerSound`:* they don't handle round-robins, mic sets or per-voice behaviour well. We'd fight them more than they help.
 - *Why so early:* this is the core of the product. Everything else depends on it sounding right.
