@@ -29,3 +29,4 @@ For example, deliberately shifting programmed notes horizontally away from the g
 ## Resources
 - Royalty Free Drum Samples: 
 [Karoryfer Gogodze Phu Vol II](https://github.com/sfzinstruments/karoryfer.gogodze-phu-vol-ii/tree/master/Samples)
+- Sample set overview (instruments, velocity layers, round-robins, mic folders): [Samples/README.md](Samples/README.md)
