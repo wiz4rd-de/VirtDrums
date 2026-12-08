@@ -1,0 +1,65 @@
+# VirtDrums Roadmap
+
+A rough build order with the reasoning behind each step and the alternatives we'd skip. Like the README, this is a gist to argue with, not a fixed plan.
+
+## What the current samples imply
+
+These numbers come from the sample set in `Samples/`, which is not yet decided on.
+
+- All 1,701 files are **mono**, 44.1 kHz, almost all 16-bit. In total they're about 69 minutes of audio, around 2.4 s per file on average.
+- Loading everything into RAM takes about **730 MB as 32-bit float**, or about **370 MB if kept as 16-bit**. That's fine to preload, so streaming from disk can wait.
+- Each mic is mono, so the mic mixer needs a **pan control per mic**, not just a level, to build a stereo image.
+- At 48 kHz or higher host rates the sample engine has to resample anyway. Pitch then comes almost for free from the same code: changing pitch just means changing the playback speed.
+
+## Build order
+
+### 0. Skeleton and CI
+- A JUCE 8 project built with CMake and C++20, producing VST3, AU and Standalone.
+- A CI build that runs **pluginval**, a free tool that stress-tests plugins and catches host crashes.
+- *Why first:* setting up builds for multiple formats and platforms is where projects stall, so it's better to hit those problems while there's no code yet.
+
+### 1. One instrument, one mic, MIDI in, sound out
+- Our own small voice engine: load the WAVs, take a note, play it back.
+- The velocity-chunk mapping and the no-repeat round-robin are plain logic, so they can get unit tests.
+- *Why not `juce::Synthesiser`/`SamplerSound`:* they don't handle round-robins, mic sets or per-voice behaviour well. We'd fight them more than they help.
+- *Why so early:* this is the core of the product. Everything else depends on it sounding right.
+
+### 2. A kit definition read from data
+- A small manifest file describes the kit: instrument → articulations → velocity layers → round-robins → mics → MIDI note → mixer lane.
+- The current set comes from sfzinstruments, so reading a simple subset of its SFZ format is an option.
+- *Why now:* the sample set isn't chosen yet. If the kit is defined by data, swapping the set means writing a new file, not changing code.
+
+### 3. Multiple mics
+- Each hit starts every mic's sample at once, sample-aligned, with a level and pan per mic.
+- *Why after 2:* the number of mics should come from the manifest, not be hard-coded.
+
+### 4. Mixer with 6 lanes
+- Each voice is routed to its lane (Kick, Snare, Tom high, Tom mid, Tom low, Hi-Hat), and each lane has volume, pan, 3-band EQ and a 12/24 dB filter.
+- **Design point:** pitch and decay belong to each **voice** (playback speed and envelope), not to the lane. The filter and EQ act on the lane. That split decides where each control lives.
+
+### 5. Multiple outputs
+- JUCE bus layouts with stereo mixdown or one output per lane.
+- *Why after the mixer:* the routing choice changes the mixer, for example pan being disabled when using separate outputs. Host support for multiple outputs also varies, especially AU in Logic, so test it in real hosts.
+
+### 6. Sequencer
+- It generates MIDI events and feeds them into the **same event path** as incoming MIDI. That keeps the README's promise that round-robins and velocity switching behave the same in both modes.
+- It syncs to the host's tempo and position and places each hit at the exact sample.
+- Swing and triplets are just functions that compute step times.
+- *Why not earlier:* playing by MIDI already tests the engine, and the sequencer is only another source of notes.
+
+### 7. Humanising ("sloppiness")
+- Shifting notes *later* is easy. Shifting them *earlier* needs lookahead, which means reporting latency to the host, or keeping the whole grid slightly late. That's a design decision for later.
+- Blending between velocity layers means two voices per hit, so CPU use doubles.
+
+### 8. Real UI, presets, state
+- Use JUCE's generic parameter editor until then.
+- Parameters live in an `AudioProcessorValueTreeState` from phase 1 on, so the host can automate them and save their state.
+- *Why last:* the UI is easy to restyle, while changing the engine later is not.
+
+## A shortcut worth weighing: sfizz
+
+**sfizz** is an open-source SFZ engine that can be embedded as a library. It already handles round-robins, velocity layers and streaming from disk, so we could go straight to sequencer and mixer work. The downside is less control over the mic mixing for each instrument and the routing to multiple outputs, and those are what make this product different. Current leaning: write our own engine, since phases 1–3 aren't that much code, and use sfizz as a reference.
+
+## Rules for the audio thread, from day one
+
+The audio thread must not allocate memory, take locks or read from disk. Samples load on a background thread, and parameters are passed with atomics or lock-free queues. Adding this later is painful, so it's worth doing from the start.

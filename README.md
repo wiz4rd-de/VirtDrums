@@ -38,3 +38,4 @@ Loose decisions so far; still subject to change.
 - Royalty Free Drum Samples: 
 [Karoryfer Gogodze Phu Vol II](https://github.com/sfzinstruments/karoryfer.gogodze-phu-vol-ii/tree/master/Samples)
 - Sample set overview (instruments, velocity layers, round-robins, mic folders): [Samples/README.md](Samples/README.md)
+- Implementation roadmap: [docs/ROADMAP.md](docs/ROADMAP.md)
