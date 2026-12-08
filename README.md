@@ -31,7 +31,7 @@ Loose decisions so far; still subject to change.
 
 - **Rimshot / side stick:** share one MIDI note. Use whichever the sample set provides (we don't expect a set to have both).
 - **Hi-hat choke:** not for now. Fake it later if needed.
-- **Mixer:** one lane per instrument group rather than per articulation (lane split TBD). Velocity layers must be carefully level-matched to playback loudness.
+- **Mixer:** 6 lanes: Kick, Snare, Tom (high), Tom (mid), Tom (low), Hi-Hat. Snare and hi-hat articulations share their lane. Velocity layers must be carefully level-matched to playback loudness.
 - **Varying number of velocity layers:** split the MIDI velocity range (1–127) into equal chunks, one per available layer: the lowest chunk plays VL1, the next VL2, and so on. With 4 layers that's ~32 values each; with 6 layers, ~21.
 
 ## Resources
