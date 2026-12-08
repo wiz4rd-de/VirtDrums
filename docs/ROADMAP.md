@@ -13,16 +13,24 @@ These numbers come from the sample set in `Samples/`, which is not yet decided o
 
 ## Platforms and formats
 
-- **Development:** Linux (Manjaro locally, Ubuntu in cloud sessions).
+- **Development:** Linux (Manjaro locally, Ubuntu in cloud sessions), occasionally a MacBook. Builds run in an Ubuntu 24.04 container.
 - **Linux build target:** Ubuntu 24.04 LTS. A binary built there also runs on 26.04 and on Manjaro; one built on 26.04 would not run on 24.04.
 - **Formats:** VST3 + Standalone on every platform; AU on macOS. LV2 on Linux as long as it stays cheap to keep. CLAP undecided.
 - **macOS and Windows:** not used day to day, but kept compiling from the start so distributing later doesn't mean porting.
+
+### Build environment: one Ubuntu 24.04 setup everywhere
+
+- All Linux builds run in an **Ubuntu 24.04 Docker image** defined in the repo, on the Manjaro machine, on a MacBook and in GitHub Actions.
+- A single `install-deps.sh` script lists the build dependencies. The Dockerfile runs it, and so does the cloud session's setup, so there is one list to maintain.
+- The repo is mounted into the container and the build output lands on the host. The container runs as the host user, so files aren't owned by root.
+- **On Manjaro**, Standalone and the plugins run on the host, not in the container. Builds made on 24.04 run on Manjaro, and this avoids passing audio and display through Docker.
+- **On a MacBook**, the container is for compiling and testing only. On Apple Silicon it builds arm64 Linux binaries by default, and nothing built there can be heard on the Mac. Listening on macOS needs a native build with Xcode.
 
 ### CI plan (GitHub Actions)
 
 | When | Linux (Ubuntu 24.04) | macOS + Windows |
 |---|---|---|
-| Every push | build, unit tests, pluginval | — |
+| Every push | build, unit tests, pluginval (in the Docker image) | — |
 | Weekly, on demand, release tags | build, unit tests, pluginval | build, unit tests, pluginval (+ `auval` for AU) |
 
 - The build doesn't need `Samples/`, so CI checks out without it to skip ~465 MB per run.
