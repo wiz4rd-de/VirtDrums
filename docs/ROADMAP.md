@@ -11,11 +11,34 @@ These numbers come from the sample set in `Samples/`, which is not yet decided o
 - Each mic is mono, so the mic mixer needs a **pan control per mic**, not just a level, to build a stereo image.
 - At 48 kHz or higher host rates the sample engine has to resample anyway. Pitch then comes almost for free from the same code: changing pitch just means changing the playback speed.
 
+## Platforms and formats
+
+- **Development:** Linux (Manjaro locally, Ubuntu in cloud sessions).
+- **Linux build target:** Ubuntu 24.04 LTS. A binary built there also runs on 26.04 and on Manjaro; one built on 26.04 would not run on 24.04.
+- **Formats:** VST3 + Standalone on every platform; AU on macOS. LV2 on Linux as long as it stays cheap to keep. CLAP undecided.
+- **macOS and Windows:** not used day to day, but kept compiling from the start so distributing later doesn't mean porting.
+
+### CI plan (GitHub Actions)
+
+| When | Linux (Ubuntu 24.04) | macOS + Windows |
+|---|---|---|
+| Every push | build, unit tests, pluginval | — |
+| Weekly, on demand, release tags | build, unit tests, pluginval | build, unit tests, pluginval (+ `auval` for AU) |
+
+- The build doesn't need `Samples/`, so CI checks out without it to skip ~465 MB per run.
+
+### Keeping the code portable
+
+- CMake only, no IDE project files committed.
+- File and audio access only through JUCE (`juce::File`, audio device classes); no Linux-only APIs.
+- Warnings on and treated as errors on both GCC and Clang; MSVC and Apple Clang catch the rest in the weekly run.
+- Paths in the kit manifest are case-exact, since Linux is case-sensitive and macOS/Windows are not.
+
 ## Build order
 
 ### 0. Skeleton and CI
-- A JUCE 8 project built with CMake and C++20, producing VST3, AU and Standalone.
-- A CI build that runs **pluginval**, a free tool that stress-tests plugins and catches host crashes.
+- A JUCE 8 project built with CMake and C++20, producing VST3 and Standalone (plus AU on macOS, LV2 on Linux).
+- CI as described above, running **pluginval**, a free tool that stress-tests plugins and catches host crashes.
 - *Why first:* setting up builds for multiple formats and platforms is where projects stall, so it's better to hit those problems while there's no code yet.
 
 ### 1. One instrument, one mic, MIDI in, sound out
