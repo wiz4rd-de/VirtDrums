@@ -26,6 +26,14 @@ The longer I think about it, the more ideas start crossing my mind.
 
 For example, deliberately shifting programmed notes horizontally away from the grid oh-so-slightly -- think "de-quantizer" or "sloppiness". Or applying subtle variations to velocity, where we haven't even thought about how to seamlessly blend between the mere 4 velocity steps.
 
+## Current thinking
+Loose decisions so far; still subject to change.
+
+- **Rimshot / side stick:** share one MIDI note. Use whichever the sample set provides (we don't expect a set to have both).
+- **Hi-hat choke:** not for now. Fake it later if needed.
+- **Mixer:** one lane per instrument group rather than per articulation (lane split TBD). Velocity layers must be carefully level-matched to playback loudness.
+- **Varying number of velocity layers:** split the MIDI velocity range (1–127) into equal chunks, one per available layer: the lowest chunk plays VL1, the next VL2, and so on. With 4 layers that's ~32 values each; with 6 layers, ~21.
+
 ## Resources
 - Royalty Free Drum Samples: 
 [Karoryfer Gogodze Phu Vol II](https://github.com/sfzinstruments/karoryfer.gogodze-phu-vol-ii/tree/master/Samples)
